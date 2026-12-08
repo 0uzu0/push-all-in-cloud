@@ -74,9 +74,6 @@ importers:
         specifier: ^5.0.0
         version: 5.0.0(winston@3.19.0)
     devDependencies:
-      '@cao-mei-you-ren/avue-types':
-        specifier: ^1.1.0
-        version: 1.1.0
       '@types/debug':
         specifier: ^4.1.13
         version: 4.1.13
@@ -348,10 +345,6 @@ packages:
 
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
-
-  '@cao-mei-you-ren/avue-types@1.1.0':
-    resolution: {integrity: sha512-+ueuoY3qHiBIf6dTk4GA5QQ5Rg1YHE48r6VK4NL8ZsQ72K56c0WzJyDPgu8zQUT0xqkKRfyteQnz74ekmqlIiQ==}
-    engines: {node: '>=16'}
 
   '@cloudflare/kv-asset-handler@0.5.1':
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
@@ -6533,10 +6526,6 @@ snapshots:
     dependencies:
       hashery: 1.5.1
       keyv: 5.6.0
-
-  '@cao-mei-you-ren/avue-types@1.1.0':
-    dependencies:
-      tslib: 2.9.1
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 

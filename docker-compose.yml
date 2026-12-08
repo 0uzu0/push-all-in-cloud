@@ -1,26 +1,19 @@
-version: "3"
+version: "3.8"
 
 services:
   server:
-    # build: .
-    container_name: 'push-all-in-cloud'
-    image: ${DOCKER_IMAGE:-caomeiyouren/push-all-in-cloud}
+    container_name: "push-all-in-cloud"
+    # 默认使用 GitHub Actions 推送到 GHCR 的镜像；如需本地构建，运行：
+    #   docker compose build
+    # 也可设置 DOCKER_IMAGE 环境变量切换到其他镜像。
+    image: ${DOCKER_IMAGE:-ghcr.io/0uzu0/push-all-in-cloud:latest}
     restart: always
     ports:
-      - "3000:3000"
-    environment:
-      NODE_ENV: production
-      PORT: 3000
-      TZ: "Asia/Shanghai"
-      AUTH_PUSH_KEY: ${AUTH_PUSH_KEY:-}
-      AUTH_FORWARD_KEY: ${AUTH_FORWARD_KEY:-}
-      ALLOW_PUBLIC_FORWARD: ${ALLOW_PUBLIC_FORWARD:-false}
-      ALLOW_PUBLIC_PUSH: ${ALLOW_PUBLIC_PUSH:-false}
-      ALLOW_PRIVATE_FORWARD: ${ALLOW_PRIVATE_FORWARD:-false}
-      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-60}
-      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
-      TRUST_PROXY: ${TRUST_PROXY:-false}
-      CORS_ORIGIN: ${CORS_ORIGIN:-}
+      # HOST_PORT 在 .env 中配置；容器内固定 3000
+      - "${HOST_PORT:-3000}:3000"
+    # 所有运行参数从项目根目录的 .env 读取（复制 .env.example 为 .env）。
+    env_file:
+      - .env
     security_opt:
       - no-new-privileges:true
     volumes:

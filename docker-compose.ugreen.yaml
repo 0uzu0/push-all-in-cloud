@@ -1,0 +1,19 @@
+# 绿联 NAS「项目部署」专用 compose
+# 部署方式：绿联 NAS Docker → 项目 → 新建项目 → 上传本文件 + 同目录上传 .env
+# 镜像由 GitHub Actions 推送到 GHCR，公开仓库可直接拉取；私有仓库需先在 NAS 上登录 GHCR。
+# 如拉取失败，把 image 改成你能拉取到的镜像地址即可。
+
+services:
+  push-all-in-cloud:
+    container_name: push-all-in-cloud
+    image: ghcr.io/0uzu0/push-all-in-cloud:latest
+    restart: always
+    ports:
+      # HOST_PORT 在 .env 中配置；容器内固定 3000
+      - "${HOST_PORT:-3000}:3000"
+    # 默认配置从同目录的 .env 读取（复制 .env.example 为 .env）。
+    env_file:
+      - .env
+    # 日志持久化（可选）。绿联上若提示目录权限问题，可删除本段或改成 NAS 上的绝对路径。
+    volumes:
+      - ./logs:/app/logs

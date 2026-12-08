@@ -1,4 +1,4 @@
-name: Publish Docker Image
+name: Build and Publish Image
 
 on:
   workflow_dispatch:
@@ -6,13 +6,15 @@ on:
     branches:
       - master
       - beta
+    tags:
+      - 'v*'
   schedule:
-    # 每周一 03:00 (UTC) 重建，及时吸收基础镜像的安全补丁
+    # 每周一 03:00 (UTC) 重建，吸收基础镜像安全补丁
     - cron: '0 3 * * 1'
+
 permissions:
   contents: read
 
-# 仅取消针对当前工作流正在进行的作业或运行
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -26,19 +28,20 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "24"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       - run: pnpm run lint
       - run: pnpm run typecheck
       - run: pnpm run test
       - run: pnpm run build
+
   build:
     name: Build (${{ matrix.arch }})
-    needs: test # 等待 test 执行成功
+    needs: test
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     permissions:
@@ -48,7 +51,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 原生 runner 构建，避免 QEMU 跨架构模拟导致超时
           - arch: amd64
             platform: linux/amd64
             runner: ubuntu-latest
@@ -61,36 +63,23 @@ jobs:
           persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
-      - name: Login to GitHub Container Registry
+      - name: Login to GHCR
         uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4.8.0
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      - name: Login to Alibaba Cloud Container Registry
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: registry.cn-hangzhou.aliyuncs.com
-          username: ${{ secrets.ALIYUN_USERNAME }}
-          password: ${{ secrets.ALIYUN_PASSWORD }}
       - name: Extract Docker metadata
         id: metadata
         uses: docker/metadata-action@v6
         with:
-          # 发布到 docker.io / ghcr.io / registry.cn-hangzhou.aliyuncs.com
-          images: |
-            ${{ github.repository }}
-            ghcr.io/${{ github.repository }}
-            registry.cn-hangzhou.aliyuncs.com/${{ github.repository }}
+          images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=latest,enable=true
-            type=raw,value={{date 'YYYY-MM-DD' tz='Asia/Shanghai'}},enable=true
-            type=sha,format=short,prefix=sha-,enable=true
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short,prefix=sha-
+            type=raw,value={{date 'YYYY-MM-DD' tz='Asia/Shanghai'}},enable=${{ github.ref == 'refs/heads/master' }}
           flavor: |
             latest=false
             suffix=-${{ matrix.arch }},onlatest=true
@@ -107,6 +96,7 @@ jobs:
           sbom: false
           cache-from: type=gha,scope=${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.arch }}
+
   merge:
     name: Merge multi-arch manifests
     needs: build
@@ -121,35 +111,23 @@ jobs:
           persist-credentials: false
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
-      - name: Login to GitHub Container Registry
+      - name: Login to GHCR
         uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Login to Docker Hub
-        uses: docker/login-action@v4.8.0
-        with:
-          username: ${{ secrets.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}
-      - name: Login to Alibaba Cloud Container Registry
-        uses: docker/login-action@v4.8.0
-        with:
-          registry: registry.cn-hangzhou.aliyuncs.com
-          username: ${{ secrets.ALIYUN_USERNAME }}
-          password: ${{ secrets.ALIYUN_PASSWORD }}
       - name: Extract Docker metadata
         id: metadata
         uses: docker/metadata-action@v6
         with:
-          images: |
-            ${{ github.repository }}
-            ghcr.io/${{ github.repository }}
-            registry.cn-hangzhou.aliyuncs.com/${{ github.repository }}
+          images: ghcr.io/${{ github.repository }}
           tags: |
-            type=raw,value=latest,enable=true
-            type=raw,value={{date 'YYYY-MM-DD' tz='Asia/Shanghai'}},enable=true
-            type=sha,format=short,prefix=sha-,enable=true
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/master' }}
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,format=short,prefix=sha-
+            type=raw,value={{date 'YYYY-MM-DD' tz='Asia/Shanghai'}},enable=${{ github.ref == 'refs/heads/master' }}
           flavor: latest=false
       - name: Create multi-arch manifests
         env:
@@ -165,19 +143,3 @@ jobs:
               "${tag}-amd64" \
               "${tag}-arm64"
           done <<< "$TAGS"
-  sync-readme:
-    name: Sync Docker Hub README
-    needs: merge
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Docker Hub README & description sync
-        uses: meeDamian/sync-readme@v1.0.6
-        with:
-          user: ${{ secrets.DOCKER_USERNAME }}
-          pass: ${{ secrets.DOCKER_PASSWORD }}
-          slug: ${{ github.repository }}
-          description: "基于 push-all-in-one 和 hono 开发的云函数推送服务"
