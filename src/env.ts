@@ -27,5 +27,3 @@ export const CORS_ORIGIN = (process.env.CORS_ORIGIN ?? '')
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean)
-
-export const PUSH_CHANNELS = process.env.PUSH_CHANNELS ?? ''

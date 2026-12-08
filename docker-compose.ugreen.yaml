@@ -1,5 +1,5 @@
 # 绿联 NAS「项目部署」专用 compose
-# 部署方式：绿联 NAS Docker → 项目 → 新建项目 → 上传本文件 + 同目录上传 .env
+# 部署方式：绿联 NAS Docker → 项目 → 新建项目 → 上传本文件，所有参数直接在 environment 中修改。
 # 镜像由 GitHub Actions 推送到 GHCR，公开仓库可直接拉取；私有仓库需先在 NAS 上登录 GHCR。
 # 如拉取失败，把 image 改成你能拉取到的镜像地址即可。
 
@@ -9,11 +9,104 @@ services:
     image: ghcr.io/0uzu0/push-all-in-cloud:latest
     restart: always
     ports:
-      # HOST_PORT 在 .env 中配置；容器内固定 3000
-      - "${HOST_PORT:-3000}:3000"
-    # 默认配置从同目录的 .env 读取（复制 .env.example 为 .env）。
-    env_file:
-      - .env
+      # 宿主端口可在这里直接修改；容器内固定 3000
+      - "3000:3000"
+    # 所有运行参数直接写在这里；不再需要 .env / env_file。
+    environment:
+      NODE_ENV: production
+      TZ: Asia/Shanghai
+      PORT: 3000
+      TIMEOUT: 20000
+      NODEJS_HELPERS: 0
+      LOGFILES: false
+      API_KEY: replace-me
+      ALLOW_PUBLIC_PUSH: false
+      RATE_LIMIT_MAX: 60
+      RATE_LIMIT_WINDOW_MS: 60000
+      TRUST_PROXY: false
+      CORS_ORIGIN: ""
+
+      # 1. Server酱 Turbo — /push/serverchan
+      SERVER_CHAN_TURBO_SENDKEY: ""
+      # 2. Server酱³ — /push/serverchan3
+      SERVER_CHAN_V3_SENDKEY: ""
+      # 3. 自定义邮件 — /push/email
+      EMAIL_TYPE: text
+      EMAIL_TO_ADDRESS: ""
+      EMAIL_AUTH_USER: ""
+      EMAIL_AUTH_PASS: ""
+      EMAIL_HOST: ""
+      EMAIL_PORT: 465
+      EMAIL_ALLOW_ADVANCED_OPTIONS: ""
+      EMAIL_SECURE: ""
+      EMAIL_REQUIRE_TLS: ""
+      # 4. 钉钉机器人 — /push/dingtalk
+      DINGTALK_ACCESS_TOKEN: ""
+      DINGTALK_SECRET: ""
+      DINGTALK_MSG_TYPE: text
+      # 5. 企业微信机器人 — /push/wecom
+      WECHAT_ROBOT_KEY: ""
+      WECHAT_ROBOT_MSG_TYPE: text
+      # 6. 企业微信应用 — /push/wecomapp
+      WECHAT_APP_CORPID: ""
+      WECHAT_APP_AGENTID: ""
+      WECHAT_APP_SECRET: ""
+      WECHAT_APP_MSG_TYPE: text
+      WECHAT_APP_USERID: "@all"
+      # 7. 飞书 — /push/feishu
+      FEISHU_APP_ID: ""
+      FEISHU_APP_SECRET: ""
+      FEISHU_RECEIVE_ID_TYPE: open_id
+      FEISHU_RECEIVE_ID: ""
+      FEISHU_MSG_TYPE: text
+      # 8. PushPlus — /push/pushplus
+      PUSH_PLUS_TOKEN: ""
+      PUSH_PLUS_TEMPLATE_TYPE: html
+      PUSH_PLUS_CHANNEL_TYPE: wechat
+      # 9. iGot — /push/igot
+      I_GOT_KEY: ""
+      # 10. Qmsg — /push/qmsg
+      QMSG_KEY: ""
+      QMSG_QQ: ""
+      # 11. 息知 — /push/xizhi
+      XI_ZHI_KEY: ""
+      # 12. PushDeer — /push/pushdeer
+      PUSH_DEER_PUSH_KEY: ""
+      PUSH_DEER_ENDPOINT: ""
+      PUSH_DEER_PUSH_TYPE: markdown
+      # 13. Discord — /push/discord
+      DISCORD_WEBHOOK: ""
+      DISCORD_USERNAME: ""
+      # 14. Telegram — /push/telegram
+      TELEGRAM_BOT_TOKEN: ""
+      TELEGRAM_CHAT_ID: ""
+      PROXY_URL: ""
+      # 15. OneBot — /push/onebot
+      ONE_BOT_BASE_URL: ""
+      ONE_BOT_ACCESS_TOKEN: ""
+      ONE_BOT_MSG_TYPE: private
+      ONE_BOT_RECIEVER_ID: ""
+      # 16. Ntfy — /push/ntfy
+      NTFY_URL: https://ntfy.sh
+      NTFY_TOPIC: ""
+      NTFY_AUTH: ""
+      NTFY_PRIORITY: 1
+      NTFY_TAGS: ""
+      NTFY_CLICK: ""
+      NTFY_ACTIONS: ""
+      NTFY_FILENAME: ""
+      NTFY_ATTACH: ""
+      NTFY_DELAY: ""
+      NTFY_TITLE: ""
+      NTFY_EMAIL: ""
+      NTFY_ICON: ""
+      NTFY_MARKDOWN: false
+      NTFY_CACHE: false
+      NTFY_FIREBASE: false
+      NTFY_UNIFIED_PUSH: false
+      # 17. WxPusher — /push/wxpusher
+      WX_PUSHER_APP_TOKEN: ""
+      WX_PUSHER_UID: ""
     # 日志持久化（可选）。绿联上若提示目录权限问题，可删除本段或改成 NAS 上的绝对路径。
     volumes:
       - ./logs:/app/logs

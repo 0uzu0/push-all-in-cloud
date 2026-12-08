@@ -35,7 +35,7 @@ describe('env', () => {
             API_KEY: undefined, ALLOW_PUBLIC_PUSH: undefined,
             RATE_LIMIT_MAX: undefined,
             RATE_LIMIT_WINDOW_MS: undefined, TRUST_PROXY: undefined, VERCEL: undefined,
-            CORS_ORIGIN: undefined, PUSH_CHANNELS: undefined,
+            CORS_ORIGIN: undefined,
         })
         expect(env.PORT).toBe(3000)
         expect(env.TIMEOUT).toBe(20000)
@@ -45,7 +45,6 @@ describe('env', () => {
         expect(env.RATE_LIMIT_WINDOW_MS).toBe(60000)
         expect(env.TRUST_PROXY).toBe(false)
         expect(env.CORS_ORIGIN).toEqual([])
-        expect(env.PUSH_CHANNELS).toBe('')
     })
 
     it('读取显式配置', () => {
@@ -54,7 +53,6 @@ describe('env', () => {
             API_KEY: 'secret', ALLOW_PUBLIC_PUSH: 'true',
             RATE_LIMIT_MAX: '120', RATE_LIMIT_WINDOW_MS: '30000',
             TRUST_PROXY: 'false', CORS_ORIGIN: 'https://a.example, https://b.example',
-            PUSH_CHANNELS: '{}',
         })
         expect(env.PORT).toBe(8080)
         expect(env.TIMEOUT).toBe(5000)
@@ -65,7 +63,6 @@ describe('env', () => {
         expect(env.RATE_LIMIT_WINDOW_MS).toBe(30000)
         expect(env.TRUST_PROXY).toBe(false)
         expect(env.CORS_ORIGIN).toEqual(['https://a.example', 'https://b.example'])
-        expect(env.PUSH_CHANNELS).toBe('{}')
     })
 
     it('未显式配置 TRUST_PROXY 时仅在 Vercel 上默认开启', () => {

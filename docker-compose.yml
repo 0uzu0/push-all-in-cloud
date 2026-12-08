@@ -11,9 +11,102 @@ services:
     ports:
       # HOST_PORT 在 .env 中配置；容器内固定 3000
       - "${HOST_PORT:-3000}:3000"
-    # 所有运行参数从项目根目录的 .env 读取（复制 .env.example 为 .env）。
-    env_file:
-      - .env
+    # 所有运行参数直接写在下面的 environment；不再需要 .env / env_file。
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      TZ: ${TZ:-Asia/Shanghai}
+      PORT: ${PORT:-3000}
+      TIMEOUT: ${TIMEOUT:-20000}
+      NODEJS_HELPERS: ${NODEJS_HELPERS:-0}
+      LOGFILES: ${LOGFILES:-false}
+      API_KEY: ${API_KEY:?请设置 API_KEY}
+      ALLOW_PUBLIC_PUSH: ${ALLOW_PUBLIC_PUSH:-false}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-60}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+
+      # 1. Server酱 Turbo — /push/serverchan
+      SERVER_CHAN_TURBO_SENDKEY: ${SERVER_CHAN_TURBO_SENDKEY:-}
+      # 2. Server酱³ — /push/serverchan3
+      SERVER_CHAN_V3_SENDKEY: ${SERVER_CHAN_V3_SENDKEY:-}
+      # 3. 自定义邮件 — /push/email
+      EMAIL_TYPE: ${EMAIL_TYPE:-text}
+      EMAIL_TO_ADDRESS: ${EMAIL_TO_ADDRESS:-}
+      EMAIL_AUTH_USER: ${EMAIL_AUTH_USER:-}
+      EMAIL_AUTH_PASS: ${EMAIL_AUTH_PASS:-}
+      EMAIL_HOST: ${EMAIL_HOST:-}
+      EMAIL_PORT: ${EMAIL_PORT:-465}
+      EMAIL_ALLOW_ADVANCED_OPTIONS: ${EMAIL_ALLOW_ADVANCED_OPTIONS:-}
+      EMAIL_SECURE: ${EMAIL_SECURE:-}
+      EMAIL_REQUIRE_TLS: ${EMAIL_REQUIRE_TLS:-}
+      # 4. 钉钉机器人 — /push/dingtalk
+      DINGTALK_ACCESS_TOKEN: ${DINGTALK_ACCESS_TOKEN:-}
+      DINGTALK_SECRET: ${DINGTALK_SECRET:-}
+      DINGTALK_MSG_TYPE: ${DINGTALK_MSG_TYPE:-text}
+      # 5. 企业微信机器人 — /push/wecom
+      WECHAT_ROBOT_KEY: ${WECHAT_ROBOT_KEY:-}
+      WECHAT_ROBOT_MSG_TYPE: ${WECHAT_ROBOT_MSG_TYPE:-text}
+      # 6. 企业微信应用 — /push/wecomapp
+      WECHAT_APP_CORPID: ${WECHAT_APP_CORPID:-}
+      WECHAT_APP_AGENTID: ${WECHAT_APP_AGENTID:-}
+      WECHAT_APP_SECRET: ${WECHAT_APP_SECRET:-}
+      WECHAT_APP_MSG_TYPE: ${WECHAT_APP_MSG_TYPE:-text}
+      WECHAT_APP_USERID: ${WECHAT_APP_USERID:-@all}
+      # 7. 飞书 — /push/feishu
+      FEISHU_APP_ID: ${FEISHU_APP_ID:-}
+      FEISHU_APP_SECRET: ${FEISHU_APP_SECRET:-}
+      FEISHU_RECEIVE_ID_TYPE: ${FEISHU_RECEIVE_ID_TYPE:-open_id}
+      FEISHU_RECEIVE_ID: ${FEISHU_RECEIVE_ID:-}
+      FEISHU_MSG_TYPE: ${FEISHU_MSG_TYPE:-text}
+      # 8. PushPlus — /push/pushplus
+      PUSH_PLUS_TOKEN: ${PUSH_PLUS_TOKEN:-}
+      PUSH_PLUS_TEMPLATE_TYPE: ${PUSH_PLUS_TEMPLATE_TYPE:-html}
+      PUSH_PLUS_CHANNEL_TYPE: ${PUSH_PLUS_CHANNEL_TYPE:-wechat}
+      # 9. iGot — /push/igot
+      I_GOT_KEY: ${I_GOT_KEY:-}
+      # 10. Qmsg — /push/qmsg
+      QMSG_KEY: ${QMSG_KEY:-}
+      QMSG_QQ: ${QMSG_QQ:-}
+      # 11. 息知 — /push/xizhi
+      XI_ZHI_KEY: ${XI_ZHI_KEY:-}
+      # 12. PushDeer — /push/pushdeer
+      PUSH_DEER_PUSH_KEY: ${PUSH_DEER_PUSH_KEY:-}
+      PUSH_DEER_ENDPOINT: ${PUSH_DEER_ENDPOINT:-}
+      PUSH_DEER_PUSH_TYPE: ${PUSH_DEER_PUSH_TYPE:-markdown}
+      # 13. Discord — /push/discord
+      DISCORD_WEBHOOK: ${DISCORD_WEBHOOK:-}
+      DISCORD_USERNAME: ${DISCORD_USERNAME:-}
+      # 14. Telegram — /push/telegram
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      PROXY_URL: ${PROXY_URL:-}
+      # 15. OneBot — /push/onebot
+      ONE_BOT_BASE_URL: ${ONE_BOT_BASE_URL:-}
+      ONE_BOT_ACCESS_TOKEN: ${ONE_BOT_ACCESS_TOKEN:-}
+      ONE_BOT_MSG_TYPE: ${ONE_BOT_MSG_TYPE:-private}
+      ONE_BOT_RECIEVER_ID: ${ONE_BOT_RECIEVER_ID:-}
+      # 16. Ntfy — /push/ntfy
+      NTFY_URL: ${NTFY_URL:-https://ntfy.sh}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
+      NTFY_AUTH: ${NTFY_AUTH:-}
+      NTFY_PRIORITY: ${NTFY_PRIORITY:-1}
+      NTFY_TAGS: ${NTFY_TAGS:-}
+      NTFY_CLICK: ${NTFY_CLICK:-}
+      NTFY_ACTIONS: ${NTFY_ACTIONS:-}
+      NTFY_FILENAME: ${NTFY_FILENAME:-}
+      NTFY_ATTACH: ${NTFY_ATTACH:-}
+      NTFY_DELAY: ${NTFY_DELAY:-}
+      NTFY_TITLE: ${NTFY_TITLE:-}
+      NTFY_EMAIL: ${NTFY_EMAIL:-}
+      NTFY_ICON: ${NTFY_ICON:-}
+      NTFY_MARKDOWN: ${NTFY_MARKDOWN:-false}
+      NTFY_CACHE: ${NTFY_CACHE:-false}
+      NTFY_FIREBASE: ${NTFY_FIREBASE:-false}
+      NTFY_UNIFIED_PUSH: ${NTFY_UNIFIED_PUSH:-false}
+      # 17. WxPusher — /push/wxpusher
+      WX_PUSHER_APP_TOKEN: ${WX_PUSHER_APP_TOKEN:-}
+      WX_PUSHER_UID: ${WX_PUSHER_UID:-}
     security_opt:
       - no-new-privileges:true
     volumes:
