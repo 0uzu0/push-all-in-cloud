@@ -1,9 +1,9 @@
-import { parseChannelDefinitions, pushChannel, type ChannelConfig } from './channels'
+import { parseChannelDefinitions, pushChannel, pushAllInOneMeta, type ChannelConfig } from './channels'
 
 const runPushAllInOne = jest.fn(async (..._args: unknown[]) => ({ data: 'ok' as unknown, status: 200 }))
 
 jest.mock('push-all-in-one', () => ({
-    PushAllInOne: { ServerChanTurbo: {}, Dingtalk: {}, Ntfy: {} },
+    PushAllInOne: { ServerChanTurbo: {}, Dingtalk: {}, Ntfy: {}, WechatApp: {} },
     runPushAllInOne: (...args: unknown[]) => runPushAllInOne(...args),
 }))
 
@@ -57,6 +57,18 @@ describe('parseChannelDefinitions', () => {
             ding: { type: 'Dingtalk', config: { DINGTALK_ACCESS_TOKEN: 'token' } },
         }))
         expect(channels.get('ding')?.config.DINGTALK_ACCESS_TOKEN).toBe('token')
+    })
+})
+
+describe('pushAllInOneMeta', () => {
+    it('微信应用默认使用 text 并关闭重复检查', () => {
+        expect(pushAllInOneMeta.WechatApp.defaultTemplate).toEqual({
+            msgtype: 'text',
+            touser: '@all',
+            safe: 0,
+            enable_id_trans: 0,
+            enable_duplicate_check: 0,
+        })
     })
 })
 

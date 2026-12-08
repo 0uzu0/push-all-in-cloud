@@ -27,7 +27,7 @@ export const pushAllInOneMeta: Record<PushType, { apiKeyField: string, urlField?
     CustomEmail: { apiKeyField: 'EMAIL_AUTH_PASS' },
     Dingtalk: { apiKeyField: 'DINGTALK_ACCESS_TOKEN', defaultTemplate: { msgtype: 'text' } },
     WechatRobot: { apiKeyField: 'WECHAT_ROBOT_KEY', defaultTemplate: { msgtype: 'text' } },
-    WechatApp: { apiKeyField: 'WECHAT_APP_SECRET', defaultTemplate: { msgtype: 'text', touser: '@all' } },
+    WechatApp: { apiKeyField: 'WECHAT_APP_SECRET', defaultTemplate: { msgtype: 'text', touser: '@all', safe: 0, enable_id_trans: 0, enable_duplicate_check: 0 } },
     Feishu: { apiKeyField: 'FEISHU_APP_SECRET' },
     PushPlus: { apiKeyField: 'PUSH_PLUS_TOKEN', defaultTemplate: { template: 'html', channel: 'wechat' } },
     IGot: { apiKeyField: 'I_GOT_KEY' },

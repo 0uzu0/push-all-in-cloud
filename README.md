@@ -96,7 +96,41 @@ curl -X POST http://127.0.0.1:3000/push/serverchan \
 
 上游返回明确业务失败（如企业微信 `errcode != 0`）时，网关返回 `502`，不会静默成功。
 
+响应头会带上 `X-Push-Channel` 和 `X-Push-Type`，方便确认请求实际命中了哪个渠道。
+
 > 不再提供 `/forward`。需要临时调整渠道配置时，修改 `.env` 的 `PUSH_CHANNELS`，或通过单次请求的 `option` 覆盖默认模板。
+
+## 微信应用推送（WechatApp）
+
+企业微信应用消息“PC 端能收到、手机端看不到”通常不是 API 提交失败，而是 `msgtype`、`touser`、应用可见范围或客户端通知权限导致。网关侧默认模板已改为文本消息，并显式关闭安全模式、转译和重复检查：
+
+```json
+{
+  "wecomapp": {
+    "type": "WechatApp",
+    "apiKey": "your-wecom-app-secret",
+    "config": {
+      "WECHAT_APP_CORPID": "your-corp-id",
+      "WECHAT_APP_AGENTID": 1000002
+    },
+    "template": {
+      "msgtype": "text",
+      "touser": "@all",
+      "safe": 0,
+      "enable_id_trans": 0,
+      "enable_duplicate_check": 0
+    }
+  }
+}
+```
+
+排查顺序：
+
+1. 用 curl 推送，确认响应是 `200` 且 `X-Push-Type: WechatApp`。
+2. 如果响应是 `502`，看 `message` 里的企业微信 `errcode/errmsg`（常见是 secret、agentid、userid 配置错误）。
+3. 手机端仍不显示时，把 `touser` 改成明确的成员 userid（多个用 `|` 分隔），并确认该成员在应用可见范围内。
+4. 确认企业微信 App 的通知权限、免打扰设置，且消息是在企业微信中查看；不要把企业微信应用消息当成普通微信个人消息。
+5. 如需单次验证，可在请求体中传 `"option":{"msgtype":"text","touser":"你的userid"}` 覆盖默认模板。
 
 ## GitHub Actions 镜像构建与推送
 

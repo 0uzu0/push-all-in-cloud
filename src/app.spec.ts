@@ -81,6 +81,14 @@ describe('POST /push/:channel', () => {
         expect(mockedPushChannel).not.toHaveBeenCalled()
     })
 
+    it('空白标题返回 400', async () => {
+        const response = await jsonRequest('/push/demo', { title: '   ' })
+        const body = await response.json() as ErrorResponse
+        expect(response.status).toBe(400)
+        expect(body.message).toContain('title is required')
+        expect(mockedPushChannel).not.toHaveBeenCalled()
+    })
+
     it('非法 JSON 返回 400', async () => {
         const response = await app.request('/push/demo', {
             method: 'POST',
@@ -109,6 +117,8 @@ describe('POST /push/:channel', () => {
         const body = await response.json() as { message: string, data: unknown }
         expect(response.status).toBe(200)
         expect(body).toEqual({ message: 'OK', data: { data: 'pushed', status: 200, statusText: 'OK', headers: {} } })
+        expect(response.headers.get('X-Push-Channel')).toBe('demo')
+        expect(response.headers.get('X-Push-Type')).toBe('ServerChanTurbo')
         expect(mockedPushChannel).toHaveBeenCalledTimes(1)
         expect(mockedPushChannel.mock.calls[0][1]).toBe('标题')
         expect(mockedPushChannel.mock.calls[0][2]).toBe('描述')

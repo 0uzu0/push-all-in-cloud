@@ -131,7 +131,7 @@ app.post('/push/:channel', async (c, next) => {
     }
 
     const body = await readJson<PushBody>(c)
-    if (!body.title) {
+    if (typeof body.title !== 'string' || !body.title.trim()) {
         throw new HTTPException(400, { message: 'title is required' })
     }
     assertString(body.title, 'title')
@@ -143,6 +143,8 @@ app.post('/push/:channel', async (c, next) => {
     }
 
     const data = await pushChannel(channel, body.title, body.desp, body.option)
+    c.header('X-Push-Channel', channel.name)
+    c.header('X-Push-Type', channel.type)
     return c.json({ message: 'OK', data })
 })
 
