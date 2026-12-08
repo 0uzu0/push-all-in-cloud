@@ -1,9 +1,15 @@
 import app from './app'
-import { getChannels, pushChannel } from './utils/channels'
+import { assertUpstreamSuccess, getChannels, pushChannel } from './utils/channels'
 
 jest.mock('./utils/channels', () => ({
     getChannels: jest.fn(),
     pushChannel: jest.fn(async () => ({ data: 'pushed', status: 200, statusText: 'OK', headers: {} })),
+    assertUpstreamSuccess: jest.fn((response: unknown) => {
+        const data = response && typeof response === 'object' ? (response as { data?: unknown }).data : undefined
+        if (data && typeof data === 'object' && 'errcode' in data && (data as { errcode?: unknown }).errcode !== 0) {
+            throw new Error('上游推送失败：errcode=40058, errmsg=invalid userid')
+        }
+    }),
     validateOption: jest.fn((value: unknown) => {
         if (typeof value !== 'object' || value === null || Array.isArray(value)) {
             const { HTTPException } = jest.requireActual('hono/http-exception')
@@ -47,6 +53,7 @@ jest.mock('./env', () => ({
 
 const mockedGetChannels = jest.mocked(getChannels)
 const mockedPushChannel = jest.mocked(pushChannel)
+const mockedAssertUpstreamSuccess = jest.mocked(assertUpstreamSuccess) as jest.Mock
 const envMock = jest.requireMock('./env') as {
     API_KEY?: string
     ALLOW_PUBLIC_PUSH?: boolean
@@ -71,6 +78,14 @@ const jsonRequest = (path: string, body: unknown, headers: Record<string, string
 
 beforeEach(() => {
     mockedPushChannel.mockClear()
+    mockedPushChannel.mockImplementation(async () => ({ data: 'pushed', status: 200, statusText: 'OK', headers: {} }))
+    mockedAssertUpstreamSuccess.mockClear()
+    mockedAssertUpstreamSuccess.mockImplementation((response: unknown) => {
+        const data = response && typeof response === 'object' ? (response as { data?: unknown }).data : undefined
+        if (data && typeof data === 'object' && 'errcode' in data && (data as { errcode?: unknown }).errcode !== 0) {
+            throw new Error('上游推送失败：errcode=40058, errmsg=invalid userid')
+        }
+    })
     mockedGetChannels.mockReturnValue(new Map([['demo', {
         name: 'demo',
         type: 'ServerChanTurbo',
@@ -80,6 +95,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+    mockedPushChannel.mockReset()
+    mockedAssertUpstreamSuccess.mockReset()
     envMock.API_KEY = undefined
     envMock.ALLOW_PUBLIC_PUSH = false
     envMock.FORWARD_API_KEY = undefined
@@ -183,6 +200,16 @@ describe('POST /forward', () => {
         const body = await response.json() as { message: string, data: unknown }
         expect(response.status).toBe(200)
         expect(body).toEqual({ message: 'OK', data: 'forwarded' })
+    })
+
+    it('上游业务失败时返回 502', async () => {
+        mockedAssertUpstreamSuccess.mockImplementationOnce(() => {
+            throw new Error('上游推送失败：errcode=40058, errmsg=invalid userid')
+        })
+        const response = await jsonRequest('/forward', { title: '标题', type: 'Ntfy' })
+        const body = await response.json() as ErrorResponse
+        expect(response.status).toBe(502)
+        expect(body.message).toContain('上游推送失败')
     })
 
     it('配置 FORWARD_API_KEY 后需要 Bearer token', async () => {

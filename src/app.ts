@@ -12,10 +12,10 @@ import {
     CORS_ORIGIN, FORWARD_API_KEY, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS, TIMEOUT,
     TRUST_PROXY, __DEV__, __PROD__,
 } from './env'
-import { getChannels, pushChannel, validateOption, type ChannelConfig, type OptionValue } from './utils/channels'
+import { assertSafeForwardConfig, runWithForwardSsrfGuard } from './utils/ssrf-guard'
+import { assertUpstreamSuccess, getChannels, pushChannel, validateOption, type OptionValue } from './utils/channels'
 import { winstonLogger } from './utils/logger'
 import { rateLimit } from './utils/rate-limit'
-import { assertSafeForwardConfig, runWithForwardSsrfGuard } from './utils/ssrf-guard'
 import { runPushAllInOne, PushAllInOne } from 'push-all-in-one'
 
 const app = new Hono()
@@ -228,6 +228,7 @@ app.post('/forward', async (c, next) => {
             },
         ))
     }
+    assertUpstreamSuccess(response)
 
     const data = response && typeof response === 'object'
         ? (response as { data?: unknown }).data
