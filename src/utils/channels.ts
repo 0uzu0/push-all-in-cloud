@@ -181,6 +181,53 @@ export function getChannels(): Map<string, ChannelConfig> {
     return parseChannelDefinitions(PUSH_CHANNELS)
 }
 
+type UpstreamResponse = Partial<{
+    data: unknown
+    status: number
+    statusText: string
+    headers: unknown
+}>
+
+function getResponseData(response: unknown): unknown {
+    if (!response || typeof response !== 'object') {
+        return undefined
+    }
+    return (response as { data?: unknown }).data
+}
+
+/**
+ * 检查业务码字段。只把明确的失败哨兵当作失败，避免把成功响应中的
+ * 订单号/消息 ID（例如 code=200、大整数）误判为失败。
+ */
+function assertUpstreamSuccess(response: unknown): void {
+    const body = getResponseData(response)
+    if (!body || typeof body !== 'object') {
+        return
+    }
+    const record = body as Record<string, unknown>
+    const failure = (() => {
+        if ('errcode' in record && record.errcode !== 0 && record.errcode !== '0') {
+            return `errcode=${String(record.errcode)}${record.errmsg !== undefined ? `, errmsg=${String(record.errmsg)}` : ''}`
+        }
+        if ('success' in record && record.success === false) {
+            return `success=false${record.msg !== undefined ? `, msg=${String(record.msg)}` : ''}`
+        }
+        if ('data' in record) {
+            const nested = record.data
+            if (nested && typeof nested === 'object') {
+                const inner = nested as Record<string, unknown>
+                if ('code' in inner && inner.code !== 0 && inner.code !== '0' && inner.code !== 200 && inner.code !== '200') {
+                    return `data.code=${String(inner.code)}${inner.msg !== undefined ? `, msg=${String(inner.msg)}` : ''}`
+                }
+            }
+        }
+        return undefined
+    })()
+    if (failure) {
+        throw new Error(`上游推送失败：${failure}`)
+    }
+}
+
 export async function pushChannel(
     channel: ChannelConfig,
     title: string,
@@ -192,7 +239,8 @@ export async function pushChannel(
         type: channel.type,
         config: channel.config,
         option,
-    } as never)
+    } as never) as UpstreamResponse
+    assertUpstreamSuccess(response)
     return {
         data: response.data,
         status: response.status,

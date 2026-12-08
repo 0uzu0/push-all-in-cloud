@@ -32,7 +32,9 @@ describe('env', () => {
     it('读取默认值', () => {
         const env = loadEnv({
             NODE_ENV: 'test', PORT: undefined, TIMEOUT: undefined, LOGFILES: undefined,
-            API_KEY: undefined, ALLOW_PUBLIC_PUSH: undefined, RATE_LIMIT_MAX: undefined,
+            API_KEY: undefined, ALLOW_PUBLIC_PUSH: undefined,
+            FORWARD_API_KEY: undefined, ALLOW_PUBLIC_FORWARD: undefined, ALLOW_PRIVATE_FORWARD: undefined,
+            RATE_LIMIT_MAX: undefined,
             RATE_LIMIT_WINDOW_MS: undefined, TRUST_PROXY: undefined, VERCEL: undefined,
             CORS_ORIGIN: undefined, PUSH_CHANNELS: undefined,
         })
@@ -40,6 +42,9 @@ describe('env', () => {
         expect(env.TIMEOUT).toBe(20000)
         expect(env.API_KEY).toBe('')
         expect(env.ALLOW_PUBLIC_PUSH).toBe(false)
+        expect(env.FORWARD_API_KEY).toBe('')
+        expect(env.ALLOW_PUBLIC_FORWARD).toBe(false)
+        expect(env.ALLOW_PRIVATE_FORWARD).toBe(false)
         expect(env.RATE_LIMIT_MAX).toBe(60)
         expect(env.RATE_LIMIT_WINDOW_MS).toBe(60000)
         expect(env.TRUST_PROXY).toBe(false)
@@ -51,6 +56,7 @@ describe('env', () => {
         const env = loadEnv({
             PORT: '8080', TIMEOUT: '5000', LOGFILES: 'true',
             API_KEY: 'secret', ALLOW_PUBLIC_PUSH: 'true',
+            FORWARD_API_KEY: 'forward-secret', ALLOW_PUBLIC_FORWARD: 'true', ALLOW_PRIVATE_FORWARD: 'true',
             RATE_LIMIT_MAX: '120', RATE_LIMIT_WINDOW_MS: '30000',
             TRUST_PROXY: 'false', CORS_ORIGIN: 'https://a.example, https://b.example',
             PUSH_CHANNELS: '{}',
@@ -60,6 +66,9 @@ describe('env', () => {
         expect(env.LOGFILES).toBe(true)
         expect(env.API_KEY).toBe('secret')
         expect(env.ALLOW_PUBLIC_PUSH).toBe(true)
+        expect(env.FORWARD_API_KEY).toBe('forward-secret')
+        expect(env.ALLOW_PUBLIC_FORWARD).toBe(true)
+        expect(env.ALLOW_PRIVATE_FORWARD).toBe(true)
         expect(env.RATE_LIMIT_MAX).toBe(120)
         expect(env.RATE_LIMIT_WINDOW_MS).toBe(30000)
         expect(env.TRUST_PROXY).toBe(false)
