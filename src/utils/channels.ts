@@ -199,7 +199,7 @@ function getResponseData(response: unknown): unknown {
  * 检查业务码字段。只把明确的失败哨兵当作失败，避免把成功响应中的
  * 订单号/消息 ID（例如 code=200、大整数）误判为失败。
  */
-export function assertUpstreamSuccess(response: unknown): void {
+function assertUpstreamSuccess(response: unknown): void {
     const body = getResponseData(response)
     if (!body || typeof body !== 'object') {
         return

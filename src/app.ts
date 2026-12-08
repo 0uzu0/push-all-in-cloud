@@ -8,15 +8,12 @@ import { cors } from 'hono/cors'
 import { secureHeaders } from 'hono/secure-headers'
 import { bodyLimit } from 'hono/body-limit'
 import {
-    ALLOW_PRIVATE_FORWARD, ALLOW_PUBLIC_FORWARD, ALLOW_PUBLIC_PUSH, API_KEY,
-    CORS_ORIGIN, FORWARD_API_KEY, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS, TIMEOUT,
-    TRUST_PROXY, __DEV__, __PROD__,
+    ALLOW_PUBLIC_PUSH, API_KEY, CORS_ORIGIN, RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS,
+    TIMEOUT, TRUST_PROXY, __DEV__, __PROD__,
 } from './env'
-import { assertSafeForwardConfig, runWithForwardSsrfGuard } from './utils/ssrf-guard'
-import { assertUpstreamSuccess, getChannels, pushChannel, validateOption, type OptionValue } from './utils/channels'
+import { getChannels, pushChannel, validateOption, type OptionValue } from './utils/channels'
 import { winstonLogger } from './utils/logger'
 import { rateLimit } from './utils/rate-limit'
-import { runPushAllInOne, PushAllInOne } from 'push-all-in-one'
 
 const app = new Hono()
 
@@ -53,28 +50,12 @@ app.use('/push/*', rateLimit({
     trustProxy: TRUST_PROXY,
 }))
 app.use('/push/*', bodyLimit({ maxSize: MAX_REQUEST_BODY_SIZE }))
-app.use('/forward', rateLimit({
-    keyPrefix: 'forward',
-    max: RATE_LIMIT_MAX,
-    windowMs: RATE_LIMIT_WINDOW_MS,
-    trustProxy: TRUST_PROXY,
-}))
-app.use('/forward', bodyLimit({ maxSize: MAX_REQUEST_BODY_SIZE }))
 
 if (__PROD__ && !API_KEY && !ALLOW_PUBLIC_PUSH) {
     winstonLogger.warn('API_KEY 未设置：生产环境 /push 将返回 503。如确需匿名访问，请设置 ALLOW_PUBLIC_PUSH=true')
 }
 if (ALLOW_PUBLIC_PUSH) {
     winstonLogger.warn('ALLOW_PUBLIC_PUSH=true：/push 可被匿名调用，存在推送被盗刷的风险')
-}
-if (__PROD__ && !FORWARD_API_KEY && !ALLOW_PUBLIC_FORWARD) {
-    winstonLogger.warn('FORWARD_API_KEY 未设置：生产环境 /forward 将返回 503。如确需匿名访问，请设置 ALLOW_PUBLIC_FORWARD=true')
-}
-if (ALLOW_PUBLIC_FORWARD) {
-    winstonLogger.warn('ALLOW_PUBLIC_FORWARD=true：/forward 可被匿名调用，存在推送被盗刷的风险')
-}
-if (ALLOW_PRIVATE_FORWARD) {
-    winstonLogger.warn('ALLOW_PRIVATE_FORWARD=true：/forward 已允许私网地址，仅在可信内网环境启用')
 }
 
 async function readJson<T>(c: Context): Promise<T> {
@@ -125,22 +106,10 @@ interface PushBody {
     option?: Record<string, OptionValue>
 }
 
-interface ForwardBody {
-    title: string
-    desp?: string
-    type: keyof typeof PushAllInOne
-    config?: Record<string, OptionValue>
-    option?: Record<string, OptionValue>
-}
-
 function assertString(value: unknown, field: string): asserts value is string {
     if (typeof value !== 'string') {
         throw new HTTPException(400, { message: `${field} must be a string` })
     }
-}
-
-function assertObjectValue(value: unknown, field: string): asserts value is Record<string, OptionValue> {
-    validateOption(value, field)
 }
 
 app.post('/push/:channel', async (c, next) => {
@@ -174,65 +143,6 @@ app.post('/push/:channel', async (c, next) => {
     }
 
     const data = await pushChannel(channel, body.title, body.desp, body.option)
-    return c.json({ message: 'OK', data })
-})
-
-app.post('/forward', async (c, next) => {
-    if (FORWARD_API_KEY) {
-        return bearerAuth({ token: FORWARD_API_KEY })(c, next)
-    }
-    if (__PROD__ && !ALLOW_PUBLIC_FORWARD) {
-        throw new HTTPException(503, {
-            message: 'FORWARD_API_KEY is required in production; set ALLOW_PUBLIC_FORWARD=true to allow anonymous /forward',
-        })
-    }
-    return next()
-}, async (c) => {
-    const body = await readJson<ForwardBody>(c)
-    if (!body.title) {
-        throw new HTTPException(400, { message: 'title is required' })
-    }
-    assertString(body.title, 'title')
-    if (body.desp !== undefined) {
-        assertString(body.desp, 'desp')
-    }
-    if (!body.type || typeof body.type !== 'string') {
-        throw new HTTPException(400, { message: 'type is required' })
-    }
-    if (!Object.hasOwn(PushAllInOne, body.type)) {
-        throw new HTTPException(400, { message: `Unknown push type: ${body.type}` })
-    }
-    if (body.config !== undefined) {
-        assertObjectValue(body.config, 'config')
-    }
-    if (body.option !== undefined) {
-        assertObjectValue(body.option, 'option')
-    }
-
-    let response: unknown
-    if (ALLOW_PRIVATE_FORWARD) {
-        response = await runPushAllInOne(body.title, body.desp ?? '', {
-            type: body.type,
-            config: (body.config ?? {}) as never,
-            option: (body.option ?? {}) as never,
-        })
-    } else {
-        await assertSafeForwardConfig(body.config ?? {})
-        response = await runWithForwardSsrfGuard(() => runPushAllInOne(
-            body.title,
-            body.desp ?? '',
-            {
-                type: body.type,
-                config: (body.config ?? {}) as never,
-                option: (body.option ?? {}) as never,
-            },
-        ))
-    }
-    assertUpstreamSuccess(response)
-
-    const data = response && typeof response === 'object'
-        ? (response as { data?: unknown }).data
-        : response
     return c.json({ message: 'OK', data })
 })
 

@@ -6,7 +6,7 @@
 服务 URL + 服务 API_KEY + 渠道名称
 ```
 
-即可推送。已移除原项目自带网页配置端与 `GET /option`；同时保留 `/forward` 供需要临时指定渠道和配置的调用方使用。
+即可推送。已移除原项目自带网页配置端、`GET /option` 与临时转发接口 `/forward`；只保留 `POST /push/:channel`。
 
 ## 快速开始
 
@@ -94,23 +94,9 @@ curl -X POST http://127.0.0.1:3000/push/serverchan \
   -d '{"title":"测试","desp":"来自 curl 的推送"}'
 ```
 
-## 自定义临时推送接口
+上游返回明确业务失败（如企业微信 `errcode != 0`）时，网关返回 `502`，不会静默成功。
 
-```
-POST http://{服务器地址}:{HOST_PORT}/forward
-Authorization: Bearer <FORWARD_API_KEY>
-Content-Type: application/json
-
-{
-  "title": "标题",
-  "desp": "内容（可选）",
-  "type": "Ntfy",
-  "config": { "NTFY_URL": "https://ntfy.sh", "NTFY_TOPIC": "topic" },
-  "option": { "priority": 3 }
-}
-```
-
-`/forward` 使用请求体中的 `type/config/option` 临时构造推送渠道，适合不走后台 `PUSH_CHANNELS` 的一次性推送。默认会校验 URL，阻止私网/环回/云元数据地址透传；只有在可信内网中才应设置 `ALLOW_PRIVATE_FORWARD=true`。生产环境必须配置 `FORWARD_API_KEY` 或显式设置 `ALLOW_PUBLIC_FORWARD=true`。
+> 不再提供 `/forward`。需要临时调整渠道配置时，修改 `.env` 的 `PUSH_CHANNELS`，或通过单次请求的 `option` 覆盖默认模板。
 
 ## GitHub Actions 镜像构建与推送
 
@@ -128,8 +114,6 @@ Content-Type: application/json
 所有参数集中在 `.env` 中，两个 compose 文件都通过 `env_file` 读取：
 
 - `API_KEY`：本服务的访问密钥。生产环境建议必须配置；否则需显式开启 `ALLOW_PUBLIC_PUSH=true`（不推荐）。
-- `FORWARD_API_KEY`：`/forward` 的访问密钥；生产环境必须配置，或显式开启 `ALLOW_PUBLIC_FORWARD=true`。
-- `ALLOW_PRIVATE_FORWARD`：是否允许 `/forward` 中的私网/环回地址；公网部署必须保持 `false`。
 - `PUSH_CHANNELS`：渠道配置 JSON。每个渠道的键即调用方用的渠道名称；支持字段：
   - `type`：`push-all-in-one` 的渠道类名，如 `ServerChanTurbo`、`Dingtalk`、`Telegram`、`Ntfy`。
   - `apiKey`：该渠道主密钥（自动映射到对应渠道的 config 字段）。

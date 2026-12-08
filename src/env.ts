@@ -17,10 +17,6 @@ export const TIMEOUT = parseIntEnv(process.env.TIMEOUT, 20000)
 export const API_KEY = process.env.API_KEY ?? ''
 export const ALLOW_PUBLIC_PUSH = process.env.ALLOW_PUBLIC_PUSH === 'true'
 
-export const FORWARD_API_KEY = process.env.FORWARD_API_KEY ?? ''
-export const ALLOW_PUBLIC_FORWARD = process.env.ALLOW_PUBLIC_FORWARD === 'true'
-export const ALLOW_PRIVATE_FORWARD = process.env.ALLOW_PRIVATE_FORWARD === 'true'
-
 export const RATE_LIMIT_MAX = parseIntEnv(process.env.RATE_LIMIT_MAX, 60)
 export const RATE_LIMIT_WINDOW_MS = parseIntEnv(process.env.RATE_LIMIT_WINDOW_MS, 60000)
 export const TRUST_PROXY = process.env.TRUST_PROXY === undefined
