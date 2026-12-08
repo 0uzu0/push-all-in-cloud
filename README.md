@@ -40,9 +40,9 @@
 docker compose up -d
 ```
 
-默认使用 GitHub Actions 发布到 GHCR 的镜像 `ghcr.io/0uzu0/push-all-in-cloud:latest`。如需本地构建，先在 compose 中增加 `build: .`，再运行 `docker compose build && docker compose up -d`。也可通过 `DOCKER_IMAGE=your-registry/your-image:tag` 切换镜像。
+默认使用 GitHub Actions 发布到 GHCR 的镜像 `ghcr.io/0uzu0/push-all-in-cloud:latest`。如需本地构建，先取消 compose 中 `build: .` 的注释，再运行 `docker compose build && docker compose up -d`。如需其他镜像源，直接修改 compose 中的 `image`。
 
-不再需要 `.env` / `env_file`；`HOST_PORT` 映射宿主机端口，容器内固定 `3000`。
+所有参数直接在 `docker-compose.yml`（或 `docker-compose.ugreen.yaml`）的 `environment` 中修改，不再需要 `.env` / `env_file`。`.env.example` 只作为变量清单示例保留。
 
 ## 绿联 NAS 部署
 
@@ -57,7 +57,7 @@ docker compose up -d
 ## 推送接口
 
 ```http
-POST http://{服务器地址}:{HOST_PORT}/push/{渠道名称}
+POST http://{服务器地址}:3000/push/{渠道名称}
 Authorization: Bearer <API_KEY>
 Content-Type: application/json
 
@@ -74,7 +74,7 @@ Content-Type: application/json
 
 ```sh
 curl -X POST http://127.0.0.1:3000/push/serverchan \
-  -H "Authorization: Bearer replace-me" \
+  -H "Authorization: Bearer <API_KEY>" \
   -H "Content-Type: application/json" \
   -d '{"title":"测试","desp":"来自 curl 的推送"}'
 ```
@@ -97,7 +97,7 @@ API 返回成功只代表企业微信已接收消息。手机端不显示通常�
 
 ## 配置说明
 
-通用参数：`NODE_ENV`、`TZ`、`HOST_PORT`、`PORT`、`TIMEOUT`、`NODEJS_HELPERS`、`LOGFILES`、`API_KEY`、`ALLOW_PUBLIC_PUSH`、`RATE_LIMIT_MAX`、`RATE_LIMIT_WINDOW_MS`、`TRUST_PROXY`、`CORS_ORIGIN`。渠道参数见上方渠道表，完整示例和注释见 [.env.example](.env.example)。
+通用参数：`NODE_ENV`、`TZ`、`PORT`、`TIMEOUT`、`NODEJS_HELPERS`、`LOGFILES`、`API_KEY`、`ALLOW_PUBLIC_PUSH`、`RATE_LIMIT_MAX`、`RATE_LIMIT_WINDOW_MS`、`TRUST_PROXY`、`CORS_ORIGIN`。渠道参数见上方渠道表，完整变量清单见 [.env.example](.env.example)。
 
 生产环境必须配置 `API_KEY`；只有显式设置 `ALLOW_PUBLIC_PUSH=true` 才允许匿名调用（不推荐）。
 
